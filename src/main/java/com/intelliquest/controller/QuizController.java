@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.MediaType;
 
-
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -39,7 +38,10 @@ public class QuizController {
     private final QuizService quizService;
     private final UserService userService;
 
-    @PostMapping(value = "/create-quiz", consumes = {"multipart/form-data"})
+    @org.springframework.beans.factory.annotation.Value("${app.backend-url:http://localhost:9092}")
+    private String backendUrl;
+
+    @PostMapping(value = "/create-quiz", consumes = { "multipart/form-data" })
     public ResponseEntity<?> createQuiz(
             @RequestPart("quizDTO") QuizSubmissionDTO quizDTO,
             @RequestPart("thumbnail") MultipartFile thumbnailFile,
@@ -89,7 +91,7 @@ public class QuizController {
             return ResponseEntity.status(404).body("No quiz is found with id: " + id);
         }
     }
-    
+
     @GetMapping("/get-all-quizzes")
     public ResponseEntity<?> getAllQuizzes() {
         try {
@@ -107,7 +109,7 @@ public class QuizController {
             return ResponseEntity.status(500).body("Failed to retrieve quizzes: " + e.getMessage());
         }
     }
-    
+
     @GetMapping("/get-all-instructor-quizzes")
     public ResponseEntity<?> getInstructorQuizzes(@AuthenticationPrincipal Object principal) {
         try {
@@ -153,8 +155,8 @@ public class QuizController {
     }
 
     @DeleteMapping("/delete-quizzes/{id}")
-    public ResponseEntity<String> deleteQuiz(@PathVariable Long id, 
-                                             @AuthenticationPrincipal Object principal) {
+    public ResponseEntity<String> deleteQuiz(@PathVariable Long id,
+            @AuthenticationPrincipal Object principal) {
         try {
             String email = null;
 
@@ -190,7 +192,7 @@ public class QuizController {
             return ResponseEntity.status(500).body("Internal error: " + e.getMessage());
         }
     }
-    
+
     @GetMapping("/total-quizzes")
     public ResponseEntity<?> getTotalQuizzesByInstructor(@AuthenticationPrincipal Object principal) {
         try {
@@ -223,10 +225,11 @@ public class QuizController {
             return ResponseEntity.ok(Map.of("totalQuizzes", count));
 
         } catch (Exception e) {
-            return ResponseEntity.status(500).body(Map.of("error", "Failed to retrieve total quiz count: " + e.getMessage()));
+            return ResponseEntity.status(500)
+                    .body(Map.of("error", "Failed to retrieve total quiz count: " + e.getMessage()));
         }
     }
-    
+
     @PostMapping("/submit-quiz")
     public ResponseEntity<?> submitQuizResult(@RequestBody QuizResultDTO resultDTO) {
         try {
@@ -250,7 +253,7 @@ public class QuizController {
                     .body(Map.of("error", "Failed to fetch participant count: " + e.getMessage()));
         }
     }
-    
+
     @GetMapping("/total-marks")
     public ResponseEntity<?> getTotalMarksForLoggedInUser(@AuthenticationPrincipal Object principal) {
         try {
@@ -272,7 +275,7 @@ public class QuizController {
             return ResponseEntity.status(500).body(Map.of("error", "Failed to fetch total marks: " + e.getMessage()));
         }
     }
-    
+
     @GetMapping("/quiz-results")
     public ResponseEntity<List<QuizResultDTO>> getQuizResultsForCurrentUser(Principal principal) {
         Optional<User> userOpt = userService.findByEmail(principal.getName());
@@ -284,7 +287,7 @@ public class QuizController {
         List<QuizResultDTO> results = quizService.getQuizResultsForUser(user.getId());
         return ResponseEntity.ok(results);
     }
-    
+
     @GetMapping("/quiz-stats")
     public ResponseEntity<QuizStatsDTO> getUserStats(@AuthenticationPrincipal Object principal) {
         String email = null;
@@ -301,7 +304,7 @@ public class QuizController {
         QuizStatsDTO stats = quizService.getStatsForUser(email);
         return ResponseEntity.ok(stats);
     }
-    
+
     private String getTierForRank(int rank) {
         if (rank >= 1 && rank <= 3) {
             return "diamond";
@@ -396,7 +399,8 @@ public class QuizController {
     private String detectImageFormat(byte[] imageBytes) {
         try (ByteArrayInputStream bais = new ByteArrayInputStream(imageBytes)) {
             BufferedImage image = ImageIO.read(bais);
-            if (image == null) return "unknown";
+            if (image == null)
+                return "unknown";
 
             String[] formatNames = ImageIO.getReaderFormatNames();
             for (String format : formatNames) {
@@ -407,34 +411,30 @@ public class QuizController {
         } catch (Exception ignored) {
         }
         return "unknown";
-    }    
+    }
 
     private QuizSubmissionDTO mapToDTO(Quiz quiz) {
         return QuizSubmissionDTO.builder()
-        		.id(quiz.getId())
+                .id(quiz.getId())
                 .title(quiz.getTitle())
                 .playingTime(quiz.getPlayingTime())
-                .level(quiz.getLevel())                  
+                .level(quiz.getLevel())
                 .category(quiz.getCategory())
-                .thumbnailUrl("http://localhost:9092/auth/quiz/" + quiz.getId() + "/thumbnail")
+                .thumbnailUrl(backendUrl + "/auth/quiz/" + quiz.getId() + "/thumbnail")
                 .instructorId(quiz.getInstructor() != null ? quiz.getInstructor().getId() : null)
                 .instructorName(quiz.getInstructor() != null ? quiz.getInstructor().getUsername() : null)
                 .instructorEmail(quiz.getInstructor() != null ? quiz.getInstructor().getEmail() : null)
-                .questions(quiz.getQuestions().stream().map(q ->
-                        QuizSubmissionDTO.Question.builder()
-                                .id(q.getId())
-                                .question(q.getQuestion())
-                                .correctOptionId(q.getCorrectOptionId())
-                                .marksForCorrect(q.getMarksForCorrect())         
-                                .marksForIncorrect(q.getMarksForIncorrect()) 
-                                .options(q.getOptions().stream().map(o ->
-                                        QuizSubmissionDTO.Option.builder()
-                                                .id(o.getId())
-                                                .text(o.getText())
-                                                .build()
-                                ).toList())
-                                .build()
-                ).toList())
+                .questions(quiz.getQuestions().stream().map(q -> QuizSubmissionDTO.Question.builder()
+                        .id(q.getId())
+                        .question(q.getQuestion())
+                        .correctOptionId(q.getCorrectOptionId())
+                        .marksForCorrect(q.getMarksForCorrect())
+                        .marksForIncorrect(q.getMarksForIncorrect())
+                        .options(q.getOptions().stream().map(o -> QuizSubmissionDTO.Option.builder()
+                                .id(o.getId())
+                                .text(o.getText())
+                                .build()).toList())
+                        .build()).toList())
                 .build();
     }
 }

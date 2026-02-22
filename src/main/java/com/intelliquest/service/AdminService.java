@@ -25,7 +25,10 @@ public class AdminService {
     private CourseRepository courseRepository;
     @Autowired
     private CourseOptionRepository courseOptionRepository;
-    
+
+    @org.springframework.beans.factory.annotation.Value("${app.backend-url:http://localhost:9092}")
+    private String backendUrl;
+
     public List<UserDTO> getAllUsersWithCourses() {
         return userRepository.findAll().stream().map(user -> {
             UserDTO userDTO = new UserDTO();
@@ -44,6 +47,7 @@ public class AdminService {
             return userDTO;
         }).collect(Collectors.toList());
     }
+
     public Optional<UserWithCoursesDTO> getUserWithCoursesById(Long id) {
         return userRepository.findById(id).map(user -> {
             UserWithCoursesDTO dto = new UserWithCoursesDTO();
@@ -80,7 +84,7 @@ public class AdminService {
             dto.setInstructorEmail(course.getInstructor().getEmail());
         }
 
-        dto.setThumbnailUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/thumbnail");
+        dto.setThumbnailUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/thumbnail");
 
         dto.setTopics(course.getTopics().stream()
                 .map(topic -> {
@@ -116,8 +120,10 @@ public class AdminService {
                     CourseResponseDTO.StudyMaterialDTO materialDTO = new CourseResponseDTO.StudyMaterialDTO();
                     materialDTO.setName(material.getName());
                     materialDTO.setFileName(material.getFileName());
-                    materialDTO.setFileUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/" + material.getFileName());
-                    materialDTO.setDownloadUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/" + material.getFileName() + "?download=true");
+                    materialDTO.setFileUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/"
+                            + material.getFileName());
+                    materialDTO.setDownloadUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/"
+                            + material.getFileName() + "?download=true");
                     return materialDTO;
                 }).collect(Collectors.toList()));
 
@@ -173,11 +179,11 @@ public class AdminService {
         }
         return false;
     }
-    
+
     public long countCourses() {
         return courseRepository.count();
     }
-    
+
     public List<CourseResponseDTO> getAllCourses() {
         List<Course> courses = courseRepository.findAll();
         return courses.stream()
@@ -200,7 +206,7 @@ public class AdminService {
             dto.setInstructorEmail(course.getInstructor().getEmail());
         }
 
-        dto.setThumbnailUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/thumbnail");
+        dto.setThumbnailUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/thumbnail");
 
         dto.setTopics(course.getTopics().stream()
                 .map(topic -> {
@@ -236,13 +242,16 @@ public class AdminService {
                     CourseResponseDTO.StudyMaterialDTO materialDTO = new CourseResponseDTO.StudyMaterialDTO();
                     materialDTO.setName(material.getName());
                     materialDTO.setFileName(material.getFileName());
-                    materialDTO.setFileUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/" + material.getFileName());
-                    materialDTO.setDownloadUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/" + material.getFileName() + "?download=true");
+                    materialDTO.setFileUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/"
+                            + material.getFileName());
+                    materialDTO.setDownloadUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/"
+                            + material.getFileName() + "?download=true");
                     return materialDTO;
                 }).collect(Collectors.toList()));
 
         return dto;
     }
+
     public boolean deleteCourse(Long courseId) {
         Optional<Course> course = courseRepository.findById(courseId);
         if (course.isPresent()) {
@@ -251,6 +260,5 @@ public class AdminService {
         }
         return false; // Course not found
     }
-
 
 }

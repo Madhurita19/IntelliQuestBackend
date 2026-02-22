@@ -17,10 +17,8 @@ import com.intelliquest.repository.VideoRepository;
 import com.intelliquest.repository.CourseOptionRepository;
 import com.intelliquest.repository.StudyMaterialRepository;
 
-
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-
 
 import org.springframework.stereotype.Service;
 
@@ -39,7 +37,10 @@ public class CourseServiceImpl implements CourseService {
     private final VideoRepository videoRepository;
     private final CourseOptionRepository courseOptionRepository;
     private final StudyMaterialRepository studyMaterialRepository;
-    private final UserRepository userRepository; 
+    private final UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Value("${app.backend-url:http://localhost:9092}")
+    private String backendUrl;
 
     @Override
     @Transactional
@@ -106,7 +107,7 @@ public class CourseServiceImpl implements CourseService {
             studyMaterialRepository.save(material);
         }
     }
-    
+
     @Override
     @Transactional
     public List<CourseResponseDTO> getCoursesForInstructor(User instructor) {
@@ -131,7 +132,7 @@ public class CourseServiceImpl implements CourseService {
             dto.setInstructorEmail(course.getInstructor().getEmail());
         }
 
-        dto.setThumbnailUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/thumbnail");
+        dto.setThumbnailUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/thumbnail");
 
         dto.setTopics(course.getTopics().stream()
                 .map(topic -> {
@@ -174,15 +175,17 @@ public class CourseServiceImpl implements CourseService {
                     CourseResponseDTO.StudyMaterialDTO matDTO = new CourseResponseDTO.StudyMaterialDTO();
                     matDTO.setName(material.getName());
                     matDTO.setFileName(material.getFileName());
-                    matDTO.setFileUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/" + material.getFileName());
-                    matDTO.setDownloadUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/" + material.getFileName() + "?download=true");
+                    matDTO.setFileUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/"
+                            + material.getFileName());
+                    matDTO.setDownloadUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/"
+                            + material.getFileName() + "?download=true");
                     return matDTO;
                 })
                 .collect(Collectors.toList()));
 
         return dto;
     }
-    
+
     @Override
     @Transactional
     public void updateCourse(Long courseId, CourseRequestDTO dto) throws IOException {
@@ -210,7 +213,7 @@ public class CourseServiceImpl implements CourseService {
         if (dto.getThumbnail() != null && !dto.getThumbnail().isEmpty()) {
             course.setThumbnail(dto.getThumbnail().getBytes());
         }
-        
+
         if (dto.getBenefits() != null && !dto.getBenefits().isEmpty()) {
             CourseOptions courseOptions = courseOptionRepository.findByCourse(course);
             if (courseOptions != null) {
@@ -228,7 +231,7 @@ public class CourseServiceImpl implements CourseService {
                 courseOptionRepository.save(courseOptions);
             }
         }
-               
+
         if (dto.getTopics() != null && !dto.getTopics().isEmpty()) {
             List<Topic> existingTopics = course.getTopics();
 
@@ -271,9 +274,11 @@ public class CourseServiceImpl implements CourseService {
                                                 System.out.println("Updated video title to: " + videoDTO.getTitle());
                                             }
 
-                                            if (videoDTO.getDescription() != null && !videoDTO.getDescription().isEmpty()) {
+                                            if (videoDTO.getDescription() != null
+                                                    && !videoDTO.getDescription().isEmpty()) {
                                                 video.setDescription(videoDTO.getDescription());
-                                                System.out.println("Updated video description to: " + videoDTO.getDescription());
+                                                System.out.println(
+                                                        "Updated video description to: " + videoDTO.getDescription());
                                             }
 
                                             if (videoDTO.getUrl() != null && !videoDTO.getUrl().isEmpty()) {
@@ -292,7 +297,8 @@ public class CourseServiceImpl implements CourseService {
 
         if (dto.getStudyMaterials() != null) {
             for (CourseRequestDTO.StudyMaterialDTO materialDto : dto.getStudyMaterials()) {
-                Optional<StudyMaterial> optionalMaterial = studyMaterialRepository.findByIdAndCourse_CourseId(materialDto.getId(), course.getCourseId());
+                Optional<StudyMaterial> optionalMaterial = studyMaterialRepository
+                        .findByIdAndCourse_CourseId(materialDto.getId(), course.getCourseId());
 
                 if (optionalMaterial.isPresent()) {
                     StudyMaterial material = optionalMaterial.get();
@@ -312,7 +318,7 @@ public class CourseServiceImpl implements CourseService {
         }
         courseRepository.save(course);
     }
-    
+
     @Override
     @Transactional
     public void deleteCourse(Long courseId, User instructor) {
@@ -324,7 +330,7 @@ public class CourseServiceImpl implements CourseService {
         }
         courseRepository.delete(course);
     }
-    
+
     @Override
     @Transactional
     public void setCoursePublishedStatus(Long courseId, boolean published, User instructor) {

@@ -26,15 +26,17 @@ public class StudentDashboardService {
     private final LessonProgressRepository lessonProgressRepository;
     private final UserRepository userRepository;
 
+    @org.springframework.beans.factory.annotation.Value("${app.backend-url:http://localhost:9092}")
+    private String backendUrl;
 
     @Transactional(readOnly = true)
     public List<CourseResponseDTO> getAllCoursesForStudents() {
-    	List<Course> courses = courseRepository.findByPublishedTrue();
+        List<Course> courses = courseRepository.findByPublishedTrue();
         return courses.stream()
                 .map(this::convertToCourseResponseDTO)
                 .collect(Collectors.toList());
     }
-    
+
     @Transactional(readOnly = true)
     public List<CourseResponseDTO> getEnrolledCoursesForStudent(Long userId) {
         List<Enrollment> enrollments = enrollmentRepository.findByUserId(userId);
@@ -58,7 +60,7 @@ public class StudentDashboardService {
             dto.setInstructorEmail(course.getInstructor().getEmail());
         }
 
-        dto.setThumbnailUrl("http://localhost:9092/auth/courses/" + course.getCourseId() + "/thumbnail");
+        dto.setThumbnailUrl(backendUrl + "/auth/courses/" + course.getCourseId() + "/thumbnail");
 
         dto.setTopics(course.getTopics().stream()
                 .map(topic -> {
@@ -88,8 +90,8 @@ public class StudentDashboardService {
             optionDTO.setPrerequisites(options.getPrerequisites());
             dto.setCourseOptions(optionDTO);
         }
-        
-        String baseUrl = "http://localhost:9092/auth/courses/" + course.getCourseId() + "/materials/";
+
+        String baseUrl = backendUrl + "/auth/courses/" + course.getCourseId() + "/materials/";
 
         List<CourseResponseDTO.StudyMaterialDTO> studyMaterials = course.getStudyMaterials()
                 .stream()
@@ -106,17 +108,18 @@ public class StudentDashboardService {
 
         return dto;
     }
-    
+
     @Transactional(readOnly = true)
     public Optional<CourseResponseDTO> getCourseDetailsById(Long courseId) {
         return courseRepository.findById(courseId)
                 .filter(Course::isPublished)
                 .map(this::convertToCourseResponseDTO);
     }
-    
+
     @Transactional
     public void markLessonAsComplete(Long userId, Long courseId, String lessonId) {
-        Optional<LessonProgress> progressOpt = lessonProgressRepository.findByUserIdAndCourseCourseIdAndLessonId(userId, courseId, lessonId);
+        Optional<LessonProgress> progressOpt = lessonProgressRepository.findByUserIdAndCourseCourseIdAndLessonId(userId,
+                courseId, lessonId);
         if (progressOpt.isEmpty()) {
             LessonProgress progress = new LessonProgress();
             progress.setUser(userRepository.getReferenceById(userId));
@@ -126,7 +129,7 @@ public class StudentDashboardService {
             lessonProgressRepository.save(progress);
         }
     }
-    
+
     @Transactional(readOnly = true)
     public List<String> getCompletedLessonIds(Long userId, Long courseId) {
         return lessonProgressRepository.findByUserIdAndCourseCourseId(userId, courseId).stream()
@@ -134,6 +137,5 @@ public class StudentDashboardService {
                 .map(LessonProgress::getLessonId)
                 .collect(Collectors.toList());
     }
-
 
 }
