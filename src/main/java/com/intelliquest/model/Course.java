@@ -36,23 +36,23 @@ public class Course {
 
     @Column(nullable = false)
     private String language;
-    
+
     @Column(nullable = false)
     private boolean published = false;
 
     @Lob
-    @Column(nullable = false, columnDefinition = "LONGBLOB")
+    @Column(nullable = false)
     private byte[] thumbnail;
-    
+
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Topic> topics;
-    
+
     @OneToOne(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     private CourseOptions courseOptions;
-    
+
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<StudyMaterial> studyMaterials;
-    
+
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
     private User instructor;

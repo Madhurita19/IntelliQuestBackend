@@ -19,7 +19,7 @@ public class StudyMaterial {
     private String name;
 
     @Lob
-    @Column(nullable = false, columnDefinition = "LONGBLOB")
+    @Column(nullable = false)
     private byte[] fileData;
 
     @Column(nullable = false)
